@@ -63,6 +63,10 @@
     {
       "name": "abort_code_execution",
       "description": "Abort the code that is currently running in the Luminosa Python environment."
+    },
+    {
+      "name": "get_rce_server_script",
+      "description": "Save lumipy_rce_server.py, the remote execution server that must run inside Luminosa (PyEdit) before the other tools can reach the microscope, to a folder on this PC and return its path and the steps to start it. Use it when the user does not have the script or a tool reports \"Connection refused\". include_source also returns the code."
     }
   ],
   "compatibility": {

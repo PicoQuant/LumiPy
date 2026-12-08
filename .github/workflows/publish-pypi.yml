@@ -71,6 +71,8 @@ jobs:
           cp libs/*.py pypi_build/
           cp MCPTool/lumipy_mcp_server.py pypi_build/
           cp MCPTool/LumiPy.md pypi_build/
+          mkdir -p pypi_build/share
+          cp MCPTool/lumipy_rce_server.py pypi_build/share/
           sed -i "s/__VERSION__/${{ steps.version.outputs.version }}/" pypi_build/pyproject.toml
 
       - name: Install uv

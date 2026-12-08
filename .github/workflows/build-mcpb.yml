@@ -76,10 +76,10 @@ jobs:
         run: uv run --no-project --with pytest pytest tests -q
 
       # The extension is self-contained: the launcher runs the bundled server
-      # (which reads LumiPy.md from its own folder) with `uv run`.
+      # (which reads LumiPy.md and lumipy_rce_server.py from its own folder) with `uv run`.
       - name: Add server, context file and icon
         run: |
-          cp MCPTool/lumipy_mcp_server.py MCPTool/LumiPy.md mcpb/server/
+          cp MCPTool/lumipy_mcp_server.py MCPTool/lumipy_rce_server.py MCPTool/LumiPy.md mcpb/server/
           cp Icon.png mcpb/icon.png
 
       - name: Validate manifest

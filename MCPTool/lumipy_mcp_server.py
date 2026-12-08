@@ -44,20 +44,38 @@ print(f"Hostname: {socket.gethostname()} ({HOST}:{PORT})", file=sys.stderr)
 print(f"Log folder: {LOG_DIR}", file=sys.stderr)
 
 
-def _find_context_file():
-    """Return the path of LumiPy.md, or None if it is not installed.
+RCE_SCRIPT_NAME = "lumipy_rce_server.py"
+
+
+def _find_data_file(name):
+    """Return the path of a file shipped with this server, or None.
 
     It lies next to this file (repository checkout, Claude Desktop extension)
     or in <prefix>/share/picoquant-lumipy (PyPI package).
     """
     candidates = [
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "LumiPy.md"),
-        os.path.join(sys.prefix, "share", "picoquant-lumipy", "LumiPy.md"),
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), name),
+        os.path.join(sys.prefix, "share", "picoquant-lumipy", name),
     ]
     for candidate in candidates:
         if os.path.exists(candidate):
             return candidate
     return None
+
+
+def _find_context_file():
+    """Return the path of LumiPy.md, or None if it is not installed."""
+    return _find_data_file("LumiPy.md")
+
+
+NOT_CONNECTED_HINT = (
+    "The MCP tool has no connection to Luminosa. Tell the user to: "
+    "1. start the Luminosa software and open PyEdit, "
+    "2. select a Python environment (preferably one with only numpy installed), "
+    f"3. open and run {RCE_SCRIPT_NAME} and keep it running. "
+    f"If the user does not have {RCE_SCRIPT_NAME}, call the get_rce_server_script tool: "
+    "it saves the script to a folder on this PC and returns its path. Then try again."
+)
 
 
 mcp = FastMCP("LumiPyMCPTool")
@@ -121,7 +139,7 @@ def send_code(code: str = "", timeout: int = 10) -> str:
     except ConnectionRefusedError:
         msg = f"Connection refused — is the executor running on {HOST}:{PORT}?"
         logger.error(msg)
-        return f"Error: {msg}"
+        return f"Error: {msg}\n{NOT_CONNECTED_HINT}"
     except socket.timeout:
         msg = f"Socket timed out waiting for a response (timeout={timeout}s)"
         logger.error(msg)
@@ -273,6 +291,61 @@ def abort_code_execution() -> str:
         A confirmation message indicating whether the abort succeeded.
     """
     return _run_tool("abort_code_execution", "__kill_execution__")
+
+@mcp.tool()
+def get_rce_server_script(include_source: bool = False) -> str:
+    """
+    Save lumipy_rce_server.py to a folder on this PC and return its path.
+
+    lumipy_rce_server.py is the remote execution server that must run inside
+    Luminosa (PyEdit) before any other tool can reach the microscope. Use this
+    tool when the user does not have the script yet, or when another tool
+    reports "Connection refused" and the user asks how to connect.
+
+    Parameters
+    ----------
+    include_source : bool
+        Also return the source code of the script (default: False). Only set
+        this when the user asks to see or review the code; to install it, the
+        saved file is the reliable way.
+
+    Returns
+    -------
+    str
+        The path of the saved script and the steps to start it in Luminosa,
+        followed by the source code if requested.
+    """
+    logger.info("Tool called: get_rce_server_script")
+
+    source_file = _find_data_file(RCE_SCRIPT_NAME)
+    if source_file is None:
+        return (
+            f"Error: {RCE_SCRIPT_NAME} is not part of this installation. Download it from "
+            "https://github.com/PicoQuant/LumiPy/tree/main/MCPTool"
+        )
+    with open(source_file, "r", encoding="utf-8") as f:
+        source = f.read()
+
+    target = os.path.join(LOG_DIR, RCE_SCRIPT_NAME)
+    if os.path.abspath(target) != os.path.abspath(source_file):
+        try:
+            with open(target, "w", encoding="utf-8", newline="") as f:
+                f.write(source)
+        except OSError as e:
+            logger.error("Cannot write %s: %s", target, e)
+            return f"Error: cannot write {target}: {e}"
+
+    out = (
+        f"The script is saved as: {target}\n\n"
+        "Tell the user to:\n"
+        "1. Start the Luminosa software and open PyEdit.\n"
+        "2. Select a Python environment (preferably one with only numpy installed).\n"
+        f"3. Open the file above in PyEdit and run it. Keep it running for the whole session.\n"
+        "4. Abort the script to disconnect the AI agent from the microscope.\n"
+    )
+    if include_source:
+        out += f"\nSource code of {RCE_SCRIPT_NAME}:\n\n```python\n{source}\n```\n"
+    return out
 
 def main():
     mcp.run()

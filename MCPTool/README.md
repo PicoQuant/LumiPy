@@ -87,7 +87,7 @@ The first start takes up to a minute, because uv downloads Python and `fastmcp` 
 
 The extension has no access to the microscope until `lumipy_rce_server.py` is running inside Luminosa.
 
-1. Download [`lumipy_rce_server.py`](lumipy_rce_server.py) (or the complete `LumiPy-<version>.zip` from the release) to the Luminosa PC.
+1. Get `lumipy_rce_server.py`. The easiest way is to ask Claude: type `Save the RCE server script for me.` Claude then calls the `get_rce_server_script` tool, which saves the script to the **Log folder** of the extension (by default `Documents\\LumiPyMCP\\lumipy_rce_server.py`) and tells you the path. On request Claude also shows the code. Alternatively, download [`lumipy_rce_server.py`](lumipy_rce_server.py) from this repository.
 2. Start the Luminosa software and open **PyEdit**.
 3. Select a Python environment. An environment with no external modules other than `numpy` is strongly recommended, see [Python remote server (RCE)](#python-remote-server-rce).
 4. Open `lumipy_rce_server.py` and run it. Keep it running for the whole session.
@@ -104,7 +104,7 @@ The extension has no access to the microscope until `lumipy_rce_server.py` is ru
 
    <!-- SCREENSHOT: permission request for get_context and the answer -->
 
-If the answer contains `Connection refused — is the executor running on 127.0.0.1:65432?`, the remote server from step 4 is not running.
+If the remote server from step 4 is not running, the tool answers `Connection refused — is the executor running on 127.0.0.1:65432?` together with the steps to start it, and Claude passes them on to you.
 
 The connection status of the extension is also shown in **Settings → Developer**.
 
@@ -151,7 +151,7 @@ To update uv later: `winget upgrade --id=astral-sh.uv -e` (winget installation) 
 
 ### What the extension contains
 
-The `.mcpb` file contains `lumipy_mcp_server.py`, `LumiPy.md` and a small launcher. The launcher starts the server with `uv run --python 3.12 --with fastmcp`, first from uv's local cache and only online when something is missing. It does not copy anything else onto your PC. [`Disclaimer.md`](Disclaimer.md) is not part of the file: read it before use.
+The `.mcpb` file contains `lumipy_mcp_server.py`, `lumipy_rce_server.py`, `LumiPy.md` and a small launcher. The launcher starts the server with `uv run --python 3.12 --with fastmcp`, first from uv's local cache and only online when something is missing. It does not copy anything else onto your PC. [`Disclaimer.md`](Disclaimer.md) is not part of the file: read it before use.
 
 ## Claude Desktop — manual setup (alternative)
 
