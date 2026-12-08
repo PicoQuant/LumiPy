@@ -10,7 +10,7 @@ This project is intended to be a starting template for research, development, an
 
 Things are evolving fast and AI -solutions need to be future-proof and open to efforts from the scientific community. This was the guiding principle behind our efforts with Agentic control of microscopy workflows.
 
-** Read more about these new development in our scientific blog article.... From Natural Language to Fluorescence Measurements **
+**Read more about these new developments in our scientific blog article "From Natural Language to Fluorescence Measurements":**
 https://www.picoquant.com/science/controlling-a-microscope-with-ai-claude-meets-luminosa/?gf_page_34=1
 
 We are very glad that #Luminosa users can already today start experimenting with the new possibilities. 
@@ -28,7 +28,8 @@ Content:
 * lumipy_mcp_server.py: the actual MCP tool
 * lumipy_rce_server.py: remote code execution server to run in Luminosa
 * LumiPy.md: context information about the system and its python interface
-* fastmcp_conf.json: config file to use if running agent in browser
+* fastmcp_config.json: config file for the manual setup (Claude Desktop, browser, LM Studio)
+* LumiPyMCP_Installation_Guide_Troubleshooting.md: compact installation guide with a troubleshooting table, including the manual and remote setups
 
 ![Overview](Overview.svg)
 
@@ -53,6 +54,8 @@ The extension runs its Python part with [uv](https://docs.astral.sh/uv/). uv dow
    uv --version
    ```
    It prints something like `uv 0.10.8`.
+
+To use uv also for your own LumiPy scripts, see [LumiPy on Windows with uv](../docs/Windows_uv.md).
 
 If `winget` is not available on your PC, or `uv` is not recognized after reopening the terminal, see [Installing uv without winget](#installing-uv-without-winget).
 
@@ -87,7 +90,7 @@ The first start takes up to a minute, because uv downloads Python and `fastmcp` 
 
 The extension has no access to the microscope until `lumipy_rce_server.py` is running inside Luminosa.
 
-1. Get `lumipy_rce_server.py`. The easiest way is to ask Claude: type `Save the RCE server script for me.` Claude then calls the `get_rce_server_script` tool, which saves the script to the **Log folder** of the extension (by default `Documents\\LumiPyMCP\\lumipy_rce_server.py`) and tells you the path. On request Claude also shows the code. Alternatively, download [`lumipy_rce_server.py`](lumipy_rce_server.py) from this repository.
+1. Get `lumipy_rce_server.py`. The easiest way is to ask Claude: type `Save the RCE server script for me.` Claude then calls the `get_rce_server_script` tool, which saves the script to the **Log folder** of the extension (by default `Documents\LumiPyMCP\lumipy_rce_server.py`) and tells you the path. On request Claude also shows the code. Alternatively, download [`lumipy_rce_server.py`](lumipy_rce_server.py) from this repository.
 2. Start the Luminosa software and open **PyEdit**.
 3. Select a Python environment. An environment with no external modules other than `numpy` is strongly recommended, see [Python remote server (RCE)](#python-remote-server-rce).
 4. Open `lumipy_rce_server.py` and run it. Keep it running for the whole session.
@@ -159,7 +162,7 @@ For this and the following alternatives, install uv as in [step 1](#step-1-insta
 
 The conversation log and the generated code are written to the **MCPTool** folder. Set the environment variable `LUMIPY_MCP_LOG_DIR` to use another folder.
 
-1. Open %USERPROFILE%\AppData\Roaming\Claude\claude_desktop_config.json
+1. In Claude Desktop, open **Settings → Developer → Edit config**. This opens the `claude_desktop_config.json` the app actually uses (normally in `%APPDATA%\Claude`; with Claude Desktop from the Microsoft Store it is in a different folder). Quit Claude Desktop completely before you edit the file.
 2. Add content of .\fastmcp_config.json to claude_desktop_config.json (if there are already other entries then don't forget to add a comma). Replace {user path} with your path to the downloaded **MCPTool** folder. The claude_desktop_config.json then should look similar to this:
 ```text
 {
@@ -170,17 +173,17 @@ The conversation log and the generated code are written to the **MCPTool** folde
         "run",
         "--with",
         "fastmcp",
-        "{your path}\\MCPTool\\lumipy_mcp_server.py"
+        "{user path}\\MCPTool\\lumipy_mcp_server.py"
       ]
     }
   },
   "preferences": {
     "menuBarEnabled": true,
-    "sidebarMode": "chat",
+    "sidebarMode": "chat"
   }
 }
 ```
-3. Restart Claude Desktop, go to Connector settings and inspect the mcp tool
+3. Start Claude Desktop again and check **Settings → Developer**: **LumiPyMCPTool** is listed there. With the manual setup the tools appear in Claude under this name, with the extension as **LumiPyMCP**. Use only one of the two.
 
 ### Alternatively via browser (also for ChatGPT, Gemini, etc.)
 
@@ -205,7 +208,7 @@ npx @srbhptl39/mcp-superassistant-proxy@latest --config .\fastmcp_config.json
         "run",
         "--with",
         "fastmcp",
-        "{your path}\\MCPTool\\lumipy_mcp_server.py"
+        "{user path}\\MCPTool\\lumipy_mcp_server.py"
       ]
     }
   }
@@ -215,7 +218,7 @@ npx @srbhptl39/mcp-superassistant-proxy@latest --config .\fastmcp_config.json
 
 ## Python remote server (RCE)
 
-**Required — the MCP tool has no access to the microscope until this script is loaded and actively running in Luminosa.** Start Luminosa software, open PyEdit, select an environment and run .\lumipy_rce_server.py to give lumipy_mcp_server remote access to the system. Keep it running for the duration of the session. Abort the script to disconnect from mcp server.
+**Required — the MCP tool has no access to the microscope until this script is loaded and actively running in Luminosa.** Start Luminosa software, open PyEdit, select an environment and run `lumipy_rce_server.py` (see [step 4](#step-4-start-the-remote-server-in-luminosa) for how to get it) to give lumipy_mcp_server remote access to the system. Keep it running for the duration of the session. Abort the script to disconnect from mcp server.
 **To minimize the risk of unintended or unsafe code execution, it is strongly recommended to select a python environment with no external modules (other than numpy) installed if running lumipy_rce_server.py.**
 
 

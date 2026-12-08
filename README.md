@@ -2,7 +2,7 @@
 
 # LumiPy
 
-LumiPy is a Python interface for controlling and acquiring data from PicoQuant's Luminosa microscope systems. This library provides a high-level API to interact with various components of the Luminosa system, including confocal imaging, point scanning, and data onliine analyses. 
+LumiPy is a Python interface for controlling and acquiring data from PicoQuant's Luminosa microscope systems. This library provides a high-level API to interact with various components of the Luminosa system, including confocal imaging, point scanning, and data online analyses. 
 The Python interface allows for feedback adaptive workflows for smart microscopy and for connecting open source software projects to the microscope.
 
 For controlling Luminosa via an AI-Agent please check directly  [MCPTool](MCPTool/README.md) .
@@ -22,7 +22,7 @@ Thus tasks like help assistance, code guidance or workflow automation can be sup
 - Access online results
 - Visualization tools
 - Use the Python environment of your choice
-  - A small build-in Python 3.13 Environment
+  - A small built-in Python 3.13 Environment
   - Any Python installation recognized by Windows as Python Environment
 - Use the editor of your choice
   - Small integrated Python editor
@@ -40,12 +40,14 @@ Thus tasks like help assistance, code guidance or workflow automation can be sup
    ```bash
    pip install PicoQuant-LumiPy
    ```
-   This gives you `pqlumi`, `pqdc`, `pqcam`, `pqharp`, `pqscan`, `pqtool` and `numpy`, so `import pqlumi` / `from pqlumi import measurement` work the same as when developing directly on Luminosa's built-in Python environment (useful when developing remotely without hardware). Add the `mcp` extra (`pip install "PicoQuant-LumiPy[mcp]"`) if you also want the `lumipy_mcp_server` module / `picoquant-lumipy-mcp` command described in [MCPTool](MCPTool/README.md).
+   This gives you `pqlumi`, `pqdc`, `pqcam`, `pqharp`, `pqscan`, `pqtool` and `numpy`, so `import pqlumi` / `from pqlumi import measurement` work the same as when developing directly on Luminosa's built-in Python environment (useful when developing remotely without hardware). Add the `mcp` extra (`pip install "PicoQuant-LumiPy[mcp]"`) if you also want the `lumipy_mcp_server` module / `picoquant-lumipy-mcp` command (see [LumiPy on Windows with uv](docs/Windows_uv.md#4-lumipymcp-with-uv); the Claude Desktop extension described in [MCPTool](MCPTool/README.md) does not need it).
 
    Alternatively, install just `numpy` and copy the `libs/` folder into your project path (e.g. when running inside Luminosa's integrated Python editor, which already has these modules available):
    ```bash
    pip install numpy
    ```
+
+   Prefer [uv](https://docs.astral.sh/uv/)? See [LumiPy on Windows with uv](docs/Windows_uv.md) for a step-by-step guide.
 
 ## Getting Started
 
