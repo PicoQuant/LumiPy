@@ -32,60 +32,111 @@ Content:
 
 ![Overview](Overview.svg)
 
-> **Prerequisite:** LumiPyMCP only works while **`lumipy_rce_server.py` is loaded and running inside Luminosa** (via PyEdit) on the microscope PC — see [Python remote server (RCE)](#python-remote-server-rce) below. The MCP tool set up in the steps below (Claude Desktop, browser, or LM Studio) has no access to the microscope until that script is running.
+> **Prerequisite:** LumiPyMCP only works while **`lumipy_rce_server.py` is loaded and running inside Luminosa** (via PyEdit) on the microscope PC — see [step 4](#step-4-start-the-remote-server-in-luminosa) below. The MCP tool set up in the steps below (Claude Desktop, browser, or LM Studio) has no access to the microscope until that script is running.
 
-## Installation
+## Quick start: Claude Desktop on the Luminosa PC (recommended)
 
-Clone or download the LumiPy repository with subfolder **MCPTool**. Note the absolute path of this folder on your PC file system.
+All steps are done on the Luminosa PC (Windows). You need internet access for the installation and for Claude itself.
 
-## Install uv package manager
+### Step 1: Install uv
 
-Pick one of the two options below.
+The extension runs its Python part with [uv](https://docs.astral.sh/uv/). uv downloads Python and the required packages by itself, so you do not need to install Python.
 
-### Option A: winget (recommended)
+1. Open the Start menu, type `PowerShell` and press Enter.
+2. Run:
+   ```powershell
+   winget install --id=astral-sh.uv -e
+   ```
+   winget puts `uv` on your `PATH` automatically.
+3. **Close the PowerShell window and open a new one**, then check:
+   ```powershell
+   uv --version
+   ```
+   It prints something like `uv 0.10.8`.
 
-Open a terminal (CMD or PowerShell) and run:
+If `winget` is not available on your PC, or `uv` is not recognized after reopening the terminal, see [Installing uv without winget](#installing-uv-without-winget).
 
-```bash
-winget install --id=astral-sh.uv -e
+### Step 2: Install Claude Desktop
+
+1. Download Claude Desktop from https://claude.ai/download and install it.
+2. Start it and log in with your account (or create one).
+
+### Step 3: Install the LumiPyMCP extension
+
+1. Open the [Releases page](https://github.com/PicoQuant/LumiPy/releases) and download `LumiPyMCP-<version>.mcpb` from the latest release (under **Assets**).
+2. In Claude Desktop, open the **Settings** (click your name in the lower left corner → **Settings**, or press `Ctrl` + `,`).
+3. Select **Desktop app** and click **Manage** next to **Extensions**. In older versions of Claude Desktop the page is directly at **Settings → Extensions**.
+
+   <!-- SCREENSHOT: Settings > Desktop app with the "Manage" button next to Extensions -->
+4. Click **Advanced settings**. In the section **Extension Developer**, click **Install Extension…** and select the downloaded `.mcpb` file.
+
+   <!-- SCREENSHOT: Advanced settings > Extension Developer > "Install Extension…" -->
+
+   Shortcut: double-clicking the `.mcpb` file in the Explorer opens the same install dialog.
+5. The install dialog shows the name **LumiPyMCP**, the version and the author **PicoQuant GmbH**. It also shows a red notice that the extension gets access to everything on your computer and is not verified by Anthropic. This notice appears for every extension that is not from Anthropic's directory. Click **Install**.
+
+   <!-- SCREENSHOT: install dialog of LumiPyMCP with the "Install" button -->
+6. Optional: set the **Log folder**. This is where the conversation log and the AI-generated code are saved. The default is `Documents\LumiPyMCP`. To change it later, open the Extensions page again (items 2 and 3) and click **LumiPyMCP** to see its settings.
+
+   <!-- SCREENSHOT: LumiPyMCP settings with the "Log folder" field -->
+7. On the Extensions page, **LumiPyMCP** is now listed. Check that it is enabled.
+
+The first start takes up to a minute, because uv downloads Python and `fastmcp` once. Later starts use the downloaded copy and also work without a network connection. If the tools do not appear, quit Claude Desktop completely (also in the system tray) and start it again.
+
+### Step 4: Start the remote server in Luminosa
+
+The extension has no access to the microscope until `lumipy_rce_server.py` is running inside Luminosa.
+
+1. Download [`lumipy_rce_server.py`](lumipy_rce_server.py) (or the complete `LumiPy-<version>.zip` from the release) to the Luminosa PC.
+2. Start the Luminosa software and open **PyEdit**.
+3. Select a Python environment. An environment with no external modules other than `numpy` is strongly recommended, see [Python remote server (RCE)](#python-remote-server-rce).
+4. Open `lumipy_rce_server.py` and run it. Keep it running for the whole session.
+
+### Step 5: Check the connection in Claude
+
+1. Start a new chat. Click the **+** button at the bottom of the input field and select **Connectors**. **LumiPyMCP** must be listed and switched on.
+
+   ![Connected_to_Claude](LumiPyConnected_toClaude.PNG)
+
+   *(Screenshot of an earlier version, where the entry was named "LumiPyMCPTool".)*
+2. Type: `Call get_context and tell me which Luminosa system you are connected to.`
+3. Claude asks for permission to use the tool. Allow it. The answer contains the system configuration of your Luminosa.
+
+   <!-- SCREENSHOT: permission request for get_context and the answer -->
+
+If the answer contains `Connection refused — is the executor running on 127.0.0.1:65432?`, the remote server from step 4 is not running.
+
+The connection status of the extension is also shown in **Settings → Developer**.
+
+### Where to find the logs
+
+| What | Where |
+| --- | --- |
+| Conversation log `LumiPyMCP_<date>.log` and generated code `LumiPyMCP_<date>.log.py` | The **Log folder** of the extension, by default `Documents\LumiPyMCP` |
+| Start-up log of the extension, `lumipymcp-launcher.log` | `%APPDATA%\Claude\logs`. With Claude Desktop from the Microsoft Store, Windows redirects this folder: open it with **Settings → Developer → Open Logs Folder** |
+
+### Troubleshooting
+
+| Problem | Solution |
+| --- | --- |
+| Tool calls answer `uv was not found ...` | uv is not installed or not found. Do step 1, then restart Claude Desktop completely (also quit it in the system tray). |
+| Tool calls answer `LumiPyMCP is still installing ...` | First start: wait a minute and try again. |
+| Tool calls answer `LumiPyMCP failed to start. ...` | The message contains uv's error. The most frequent cause is no internet access on the first start (check the proxy). Details are in `lumipymcp-launcher.log`. |
+| `Connection refused — is the executor running on 127.0.0.1:65432?` | Start `lumipy_rce_server.py` in Luminosa (step 4). |
+| The install dialog shows a yellow **Python** requirement | You have an old extension file (1.1.0 or earlier). Download the current release. |
+| uv is installed in an unusual folder | Set the environment variable `LUMIPY_UV` to the full path of `uv.exe` and restart Claude Desktop. |
+
+### Installing uv without winget
+
+Run the official install script in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-winget registers `uv` on your `PATH` automatically, so no manual PATH edit is normally required.
+It installs uv to `%USERPROFILE%\.local\bin` and adds this folder to your user `PATH`. Close and reopen the terminal, then run `uv --version`.
 
-### Option B: PowerShell install script
-
-Run the installer:
-
-```bash
-powershell -ExecutionPolicy Bypass -c "irm https://astral.sh/uv/install.ps1 | iex"
-```
-
-By default, `uv` is installed to:
-
-```text
-%USERPROFILE%\.local\bin
-```
-
-On Windows, keep in mind:
-
-* **Restart required:** Open terminal windows do not automatically pick up PATH changes. Close and reopen CMD or PowerShell after installation.
-* **Windows 11 PATH issues:** In some cases, the installer may not update the PATH correctly.
-
-### Verify the installation
-
-Run
-
-```bash
-uv --version
-```
-
-or
-
-```bash
-uv self update
-```
-
-If `uv` is not recognized, add the install directory to your user `Path` manually:
+If `uv` is still not recognized, add the folder to the `PATH` yourself:
 
 1. Open the Start menu and search for **Environment Variables**
 2. Select **Edit environment variables for your account**
@@ -94,22 +145,19 @@ If `uv` is not recognized, add the install directory to your user `Path` manuall
    ```text
    %USERPROFILE%\.local\bin
    ```
-5. Save with **OK**
-6. Restart your terminal
+5. Save with **OK** and restart your terminal
 
-## Claude Desktop — one-click install (recommended)
+To update uv later: `winget upgrade --id=astral-sh.uv -e` (winget installation) or `uv self update` (script installation).
 
-Download Desktop-App (https://claude.ai/login), install and login with your account (or create a new one).
+### What the extension contains
 
-1. Go to the [Releases page](https://github.com/PicoQuant/LumiPy/releases) of this repository and download the `LumiPyMCP-*.mcpb` file from the latest release (releases built from a branch other than `main` are marked **Pre-release** / `-beta`).
-2. Double-click the downloaded `.mcpb` file, or open it from Claude Desktop → Settings → Extensions → Install Extension.
-3. Restart Claude Desktop if prompted, go to Connector settings and inspect the mcp tool.
-
-**Before the agent can reach the microscope, `lumipy_rce_server.py` must be loaded and running in Luminosa** — see [Python remote server (RCE)](#python-remote-server-rce) below.
-
-This installs a small extension whose only job is to launch `uv run --with fastmcp <server script>` for you — it does **not** copy the LumiPy repository or the server code onto your machine. `lumipy_mcp_server.py` is fetched directly from this repository (pinned to the release tag) by `uv` each time the extension starts, so no manual path editing or `git clone` is required. `uv` must still be installed as described above, and `LumiPy.md` / `Disclaimer.md` are worth reading before use even though they aren't bundled in the `.mcpb`.
+The `.mcpb` file contains `lumipy_mcp_server.py`, `LumiPy.md` and a small launcher. The launcher starts the server with `uv run --python 3.12 --with fastmcp`, first from uv's local cache and only online when something is missing. It does not copy anything else onto your PC. [`Disclaimer.md`](Disclaimer.md) is not part of the file: read it before use.
 
 ## Claude Desktop — manual setup (alternative)
+
+For this and the following alternatives, install uv as in [step 1](#step-1-install-uv), then clone or download the LumiPy repository with the subfolder **MCPTool** and note the absolute path of this folder.
+
+The conversation log and the generated code are written to the **MCPTool** folder. Set the environment variable `LUMIPY_MCP_LOG_DIR` to use another folder.
 
 1. Open %USERPROFILE%\AppData\Roaming\Claude\claude_desktop_config.json
 2. Add content of .\fastmcp_config.json to claude_desktop_config.json (if there are already other entries then don't forget to add a comma). Replace {user path} with your path to the downloaded **MCPTool** folder. The claude_desktop_config.json then should look similar to this:

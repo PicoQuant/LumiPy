@@ -27,3 +27,8 @@ picoquant-lumipy-mcp = "lumipy_mcp_server:main"
 
 [tool.setuptools]
 py-modules = ["pqlumi", "pqdc", "pqcam", "pqharp", "pqscan", "pqtool", "lumipy_mcp_server"]
+
+# LumiPy.md is the context the get_context tool returns; lumipy_mcp_server
+# looks for it in <prefix>/share/picoquant-lumipy.
+[tool.setuptools.data-files]
+"share/picoquant-lumipy" = ["LumiPy.md"]

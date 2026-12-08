@@ -70,6 +70,7 @@ jobs:
           cp LICENSE pypi_build/LICENSE
           cp libs/*.py pypi_build/
           cp MCPTool/lumipy_mcp_server.py pypi_build/
+          cp MCPTool/LumiPy.md pypi_build/
           sed -i "s/__VERSION__/${{ steps.version.outputs.version }}/" pypi_build/pyproject.toml
 
       - name: Install uv

@@ -1,6 +1,7 @@
 from fastmcp import FastMCP
 import os
 import socket
+import sys
 import time
 import struct
 import logging
@@ -9,25 +10,55 @@ import logging
 HOST = "127.0.0.1" # localhost; change this if run remotely
 PORT = 65432
 
+# Folder for the conversation log (.log) and the generated code (.log.py).
+# Default: next to this file. Set LUMIPY_MCP_LOG_DIR to use another folder
+# (the Claude Desktop extension does; an installed package would otherwise
+# write into its own install folder).
+LOG_DIR = os.environ.get("LUMIPY_MCP_LOG_DIR") or os.path.dirname(os.path.abspath(__file__))
+try:
+    os.makedirs(LOG_DIR, exist_ok=True)
+except OSError:
+    LOG_DIR = os.path.dirname(os.path.abspath(__file__))
+
 LOG_FILE = os.path.join(
-    os.path.dirname(__file__),
+    LOG_DIR,
     "LumiPyMCP_" + time.strftime("%Y_%m_%d", time.localtime()) + ".log",
 )
 
 LOG_FILE2 = os.path.join(
-    os.path.dirname(__file__),
+    LOG_DIR,
     "LumiPyMCP_" + time.strftime("%Y_%m_%d", time.localtime()) + ".log.py",
 )
 
 logging.basicConfig(
     filename=LOG_FILE,
+    encoding="utf-8",
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
 )
 logger = logging.getLogger(__name__)
 
-print(f"Hostname: {socket.gethostname()} ({HOST}:{PORT})")
+# stdout carries the MCP protocol (stdio transport); status output goes to stderr.
+print(f"Hostname: {socket.gethostname()} ({HOST}:{PORT})", file=sys.stderr)
+print(f"Log folder: {LOG_DIR}", file=sys.stderr)
+
+
+def _find_context_file():
+    """Return the path of LumiPy.md, or None if it is not installed.
+
+    It lies next to this file (repository checkout, Claude Desktop extension)
+    or in <prefix>/share/picoquant-lumipy (PyPI package).
+    """
+    candidates = [
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "LumiPy.md"),
+        os.path.join(sys.prefix, "share", "picoquant-lumipy", "LumiPy.md"),
+    ]
+    for candidate in candidates:
+        if os.path.exists(candidate):
+            return candidate
+    return None
+
 
 mcp = FastMCP("LumiPyMCPTool")
 
@@ -48,10 +79,10 @@ def log_to_file(log: str):
     """
 
     if not os.path.exists(LOG_FILE2):
-        with open(LOG_FILE2, 'w') as f:
+        with open(LOG_FILE2, 'w', encoding='utf-8') as f:
             f.write('')
 
-    with open(LOG_FILE2, 'a') as f:
+    with open(LOG_FILE2, 'a', encoding='utf-8') as f:
         f.write(log)
 
 def send_code(code: str = "", timeout: int = 10) -> str:
@@ -160,9 +191,9 @@ def get_context() -> str:
     """
     logger.info("Tool called: get_context")
 
-    context_file = os.path.join(os.path.dirname(__file__), "LumiPy.md")
-    if not os.path.exists(context_file):
-        msg = f"Context file not found: {CONTEXT_FILE}"
+    context_file = _find_context_file()
+    if context_file is None:
+        msg = "Context file LumiPy.md not found"
         logger.warning(msg)
         return f"Warning: {msg}"
 
@@ -175,7 +206,7 @@ You can run or test generated code directly in the local python environment by c
 To access the microscope hardware you use **LumiPy**, a Python interface for controlling and acquiring data from Luminosa.
 
 '''
-    with open(context_file, "r") as f:
+    with open(context_file, "r", encoding="utf-8") as f:
         content = f.read()
 
     out += content

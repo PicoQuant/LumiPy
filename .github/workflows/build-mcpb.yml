@@ -67,11 +67,20 @@ jobs:
         run: |
           sed -i \
             -e "s/__VERSION__/${{ steps.version.outputs.version }}/g" \
-            -e "s/__REF__/${{ steps.version.outputs.tag }}/g" \
             mcpb/manifest.json
 
-      - name: Add icon
-        run: cp Icon.png mcpb/icon.png
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Test launcher
+        run: uv run --no-project --with pytest pytest tests -q
+
+      # The extension is self-contained: the launcher runs the bundled server
+      # (which reads LumiPy.md from its own folder) with `uv run`.
+      - name: Add server, context file and icon
+        run: |
+          cp MCPTool/lumipy_mcp_server.py MCPTool/LumiPy.md mcpb/server/
+          cp Icon.png mcpb/icon.png
 
       - name: Validate manifest
         run: npx -y @anthropic-ai/mcpb@2 validate mcpb/manifest.json
