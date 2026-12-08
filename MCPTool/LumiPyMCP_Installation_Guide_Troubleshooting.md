@@ -85,7 +85,7 @@ Choose **one** option, either A or B. Don't use both at once.
 
 Notes (extension 1.2.0 and newer):
 
-* The extension contains `lumipy_mcp_server.py`, `lumipy_rce_server.py` and `LumiPy.md`. Ask Claude to *save the RCE server script*: it writes `lumipy_rce_server.py` to `Documents\LumiPyMCP` for Step 4. It needs internet access only on the first start (uv downloads Python and `fastmcp`); later starts work offline.
+* The extension contains `lumipy_mcp_server.py`, `lumipy_rce_server.py` and `LumiPy.md`. Ask Claude to *show the RCE server script*: it shows the code to paste into PyEdit for Step 4 and also writes `lumipy_rce_server.py` to `Documents\LumiPyMCP`. Claude does the same by itself when there is no connection to Luminosa. It needs internet access only on the first start (uv downloads Python and `fastmcp`); later starts work offline.
 * The extension looks for `uv.exe` in the WinGet and `.local\bin` folders itself, so `uv` does not have to be on the PATH that Claude Desktop sees. If `uv` is missing, every tool call answers with the reason and the install command.
 * The conversation log and the generated code are written to `Documents\LumiPyMCP` (changeable in the extension's settings). The start-up log is `lumipymcp-launcher.log` in the logs folder (**Settings → Developer → Open Logs Folder**).
 * Extension 1.1.0 and older: it downloads `lumipy_mcp_server.py` from GitHub on every start, calls `uv` by name, and its `get_context` tool fails. Update to the current release.

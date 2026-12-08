@@ -164,10 +164,10 @@ The MCP server writes `LumiPyMCP_<date>.log` (conversation log) and `LumiPyMCP_<
 
 The MCP tool can only reach the microscope while `lumipy_rce_server.py` is running inside Luminosa:
 
-1. Get the script: ask the AI agent to *save the RCE server script*. The `get_rce_server_script` tool writes `lumipy_rce_server.py` to the log folder and returns its path. Alternatively, download [`MCPTool/lumipy_rce_server.py`](../MCPTool/lumipy_rce_server.py).
+1. Get the script: ask the AI agent to *show the RCE server script*. The `get_rce_server_script` tool returns the code to paste into PyEdit and also writes `lumipy_rce_server.py` to the log folder. The agent does the same by itself when there is no connection to Luminosa. Alternatively, download [`MCPTool/lumipy_rce_server.py`](../MCPTool/lumipy_rce_server.py).
 2. Start the Luminosa software and open PyEdit.
 3. Select a Python environment. An environment with no external modules other than `numpy` is strongly recommended.
-4. Run `lumipy_rce_server.py` and keep it running for the whole session. Abort the script to disconnect.
+4. Paste the code into a new script (or open the saved file), run it and keep it running for the whole session. Abort the script to disconnect.
 
 By default the MCP server and the remote server talk to each other on `127.0.0.1:65432`, so both run on the Luminosa PC. For a remote setup see the [installation guide](../MCPTool/LumiPyMCP_Installation_Guide_Troubleshooting.md#remote-setup-optional).
 

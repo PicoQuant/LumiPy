@@ -69,12 +69,11 @@ def _find_context_file():
 
 
 NOT_CONNECTED_HINT = (
-    "The MCP tool has no connection to Luminosa. Tell the user to: "
-    "1. start the Luminosa software and open PyEdit, "
-    "2. select a Python environment (preferably one with only numpy installed), "
-    f"3. open and run {RCE_SCRIPT_NAME} and keep it running. "
-    f"If the user does not have {RCE_SCRIPT_NAME}, call the get_rce_server_script tool: "
-    "it saves the script to a folder on this PC and returns its path. Then try again."
+    "The MCP tool has no connection to Luminosa: the remote server script "
+    f"{RCE_SCRIPT_NAME} is not running there. Do this now: call the get_rce_server_script tool "
+    "and show the user the complete code it returns in one Python code block, unchanged, "
+    "together with the steps to run it in Luminosa (PyEdit). Then ask the user to tell you "
+    "when the script is running and try again."
 )
 
 
@@ -293,27 +292,28 @@ def abort_code_execution() -> str:
     return _run_tool("abort_code_execution", "__kill_execution__")
 
 @mcp.tool()
-def get_rce_server_script(include_source: bool = False) -> str:
+def get_rce_server_script(include_source: bool = True) -> str:
     """
-    Save lumipy_rce_server.py to a folder on this PC and return its path.
+    Return the code of lumipy_rce_server.py for the user to paste into Luminosa.
 
     lumipy_rce_server.py is the remote execution server that must run inside
-    Luminosa (PyEdit) before any other tool can reach the microscope. Use this
-    tool when the user does not have the script yet, or when another tool
-    reports "Connection refused" and the user asks how to connect.
+    Luminosa (PyEdit) before any other tool can reach the microscope. Call this
+    tool when another tool reports "Connection refused" or the user asks how
+    to connect, then show the user the complete code in one Python code block,
+    exactly as returned (no changes, no omissions, no summary), with the steps
+    to run it. The script is also saved as a file on this PC.
 
     Parameters
     ----------
     include_source : bool
-        Also return the source code of the script (default: False). Only set
-        this when the user asks to see or review the code; to install it, the
-        saved file is the reliable way.
+        Return the source code of the script (default: True). Set it to False
+        to get only the path of the saved file and the steps.
 
     Returns
     -------
     str
-        The path of the saved script and the steps to start it in Luminosa,
-        followed by the source code if requested.
+        The steps to start the script in Luminosa, the path of the saved
+        copy, and the source code.
     """
     logger.info("Tool called: get_rce_server_script")
 
@@ -326,25 +326,31 @@ def get_rce_server_script(include_source: bool = False) -> str:
     with open(source_file, "r", encoding="utf-8") as f:
         source = f.read()
 
+    # Also keep a copy as a file: opening it in PyEdit is the alternative to
+    # copy and paste.
     target = os.path.join(LOG_DIR, RCE_SCRIPT_NAME)
+    saved = True
     if os.path.abspath(target) != os.path.abspath(source_file):
         try:
             with open(target, "w", encoding="utf-8", newline="") as f:
                 f.write(source)
         except OSError as e:
             logger.error("Cannot write %s: %s", target, e)
-            return f"Error: cannot write {target}: {e}"
+            saved = False
 
     out = (
-        f"The script is saved as: {target}\n\n"
-        "Tell the user to:\n"
+        "Show the user these steps and the complete code below in one Python code block, "
+        "exactly as given (no changes, no omissions).\n\n"
+        "Steps for the user:\n"
         "1. Start the Luminosa software and open PyEdit.\n"
         "2. Select a Python environment (preferably one with only numpy installed).\n"
-        f"3. Open the file above in PyEdit and run it. Keep it running for the whole session.\n"
-        "4. Abort the script to disconnect the AI agent from the microscope.\n"
+        "3. Create a new script in PyEdit, paste the complete code into it and run it.\n"
+        "4. Keep the script running for the whole session. Abort it to disconnect the AI agent from the microscope.\n"
     )
+    if saved:
+        out += f"\nInstead of copy and paste, the user can open this file in PyEdit and run it: {target}\n"
     if include_source:
-        out += f"\nSource code of {RCE_SCRIPT_NAME}:\n\n```python\n{source}\n```\n"
+        out += f"\nCode of {RCE_SCRIPT_NAME}:\n\n```python\n{source}\n```\n"
     return out
 
 def main():

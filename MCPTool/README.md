@@ -90,10 +90,10 @@ The first start takes up to a minute, because uv downloads Python and `fastmcp` 
 
 The extension has no access to the microscope until `lumipy_rce_server.py` is running inside Luminosa.
 
-1. Get `lumipy_rce_server.py`. The easiest way is to ask Claude: type `Save the RCE server script for me.` Claude then calls the `get_rce_server_script` tool, which saves the script to the **Log folder** of the extension (by default `Documents\LumiPyMCP\lumipy_rce_server.py`) and tells you the path. On request Claude also shows the code. Alternatively, download [`lumipy_rce_server.py`](lumipy_rce_server.py) from this repository.
+1. Get `lumipy_rce_server.py`. The easiest way is to ask Claude: type `Show me the RCE server script.` Claude then calls the `get_rce_server_script` tool and shows the complete code in a code block with a copy button. Claude does the same by itself when a tool call finds no connection to Luminosa. The tool also saves the script to the **Log folder** of the extension (by default `Documents\LumiPyMCP\lumipy_rce_server.py`), and you can download [`lumipy_rce_server.py`](lumipy_rce_server.py) from this repository.
 2. Start the Luminosa software and open **PyEdit**.
 3. Select a Python environment. An environment with no external modules other than `numpy` is strongly recommended, see [Python remote server (RCE)](#python-remote-server-rce).
-4. Open `lumipy_rce_server.py` and run it. Keep it running for the whole session.
+4. Create a new script and paste the copied code into it, or open the saved `lumipy_rce_server.py`. Run it and keep it running for the whole session.
 
 ### Step 5: Check the connection in Claude
 
@@ -107,7 +107,7 @@ The extension has no access to the microscope until `lumipy_rce_server.py` is ru
 
    <!-- SCREENSHOT: permission request for get_context and the answer -->
 
-If the remote server from step 4 is not running, the tool answers `Connection refused — is the executor running on 127.0.0.1:65432?` together with the steps to start it, and Claude passes them on to you.
+If the remote server from step 4 is not running, the tool answers `Connection refused — is the executor running on 127.0.0.1:65432?`. Claude then shows you the code of `lumipy_rce_server.py` and the steps to run it in Luminosa.
 
 The connection status of the extension is also shown in **Settings → Developer**.
 
