@@ -42,7 +42,9 @@ If `uv` isn't found, add its folder to your user **Path** under *Environment Var
 
 \---
 
-## Step 2 – Pre-load dependencies (important)
+## Step 2 – Pre-load dependencies (only for Option B, or the extension 1.1.0 and older)
+
+> The extension from version 1.2.0 on does not need this step: it answers Claude at once, downloads in the background and reports the progress on tool calls. Continue with Step 3.
 
 On first start, uv downloads Python and `fastmcp` (about 70 packages). This can take longer than Claude Desktop waits, and Claude then shows **"Unable to connect to extension server"**.
 
@@ -81,10 +83,12 @@ Choose **one** option, either A or B. Don't use both at once.
 3. Quit Claude completely and restart it (see the tip below).
 4. Check **Settings → Connectors → LumiPyMCP**: it should be *Enabled* with no red error.
 
-Notes:
+Notes (extension 1.2.0 and newer):
 
-* The extension downloads `lumipy\_mcp\_server.py` from GitHub on every start, so the PC needs access to `raw.githubusercontent.com`.
-* The extension calls `uv` by name, so `uv` must be on the PATH that Claude Desktop sees.
+* The extension contains `lumipy\_mcp\_server.py` and `LumiPy.md`. It needs internet access only on the first start (uv downloads Python and `fastmcp`); later starts work offline.
+* The extension looks for `uv.exe` in the WinGet and `.local\\bin` folders itself, so `uv` does not have to be on the PATH that Claude Desktop sees. If `uv` is missing, every tool call answers with the reason and the install command.
+* The conversation log and the generated code are written to `Documents\\LumiPyMCP` (changeable in the extension's settings). The start-up log is `lumipymcp-launcher.log` in the logs folder (**Settings → Developer → Open Logs Folder**).
+* Extension 1.1.0 and older: it downloads `lumipy\_mcp\_server.py` from GitHub on every start, calls `uv` by name, and its `get_context` tool fails. Update to the current release.
 
 ### Option B – Manual config (offline, editable, or if Option A fails)
 
