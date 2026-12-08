@@ -33,7 +33,7 @@ Content:
 
 ![Overview](Overview.svg)
 
-> **Prerequisite:** LumiPyMCP only works while **`lumipy_rce_server.py` is loaded and running inside Luminosa** (via PyEdit) on the microscope PC — see [step 4](#step-4-start-the-remote-server-in-luminosa) below. The MCP tool set up in the steps below (Claude Desktop, browser, or LM Studio) has no access to the microscope until that script is running.
+> **Prerequisite:** LumiPyMCP only works while **`lumipy_rce_server.py` is loaded and running inside Luminosa** (via PyEdit) on the microscope PC — see [step 4](#step-4-start-the-remote-server-in-luminosa) below. The MCP tool set up in the steps below (Claude Desktop, Claude Code, Codex, VS Code, browser, or LM Studio) has no access to the microscope until that script is running.
 
 ## Quick start: Claude Desktop on the Luminosa PC (recommended)
 
@@ -184,6 +184,65 @@ The conversation log and the generated code are written to the **MCPTool** folde
 }
 ```
 3. Start Claude Desktop again and check **Settings → Developer**: **LumiPyMCPTool** is listed there. With the manual setup the tools appear in Claude under this name, with the extension as **LumiPyMCP**. Use only one of the two.
+
+### Alternatively with Claude Code
+
+[Claude Code](https://claude.com/claude-code) uses the same MCP server from the PyPI package. You need uv ([step 1](#step-1-install-uv)), but no clone of this repository. Run this once in PowerShell on the Luminosa PC:
+
+```powershell
+claude mcp add lumipy -s user -e LUMIPY_MCP_LOG_DIR="$env:USERPROFILE\Documents\LumiPyMCP" -- uvx --python 3.12 --from "PicoQuant-LumiPy[mcp]" picoquant-lumipy-mcp
+```
+
+* `-s user` makes the tools available in every folder. Leave it out to add them only for the current folder.
+* `LUMIPY_MCP_LOG_DIR` is the folder for the conversation log and the generated code.
+* Check with `claude mcp list`, or type `/mcp` inside Claude Code. Remove it again with `claude mcp remove lumipy`.
+
+Then start `claude` and type `Connect to my Luminosa.` As with the extension, `lumipy_rce_server.py` must be running in Luminosa ([step 4](#step-4-start-the-remote-server-in-luminosa)).
+
+### Alternatively with Codex (OpenAI)
+
+The Codex CLI, the Codex IDE extension and the ChatGPT desktop app share one configuration. You need uv ([step 1](#step-1-install-uv)). Run this once in PowerShell on the Luminosa PC:
+
+```powershell
+codex mcp add lumipy --env LUMIPY_MCP_LOG_DIR="$env:USERPROFILE\Documents\LumiPyMCP" -- uvx --python 3.12 --from "PicoQuant-LumiPy[mcp]" picoquant-lumipy-mcp
+```
+
+Codex waits only 10 seconds for an MCP server to start, which is too short for the first start (uv downloads Python and the packages). Open `%USERPROFILE%\.codex\config.toml` and add the `startup_timeout_sec` line to the entry the command created:
+
+```toml
+[mcp_servers.lumipy]
+command = "uvx"
+args = ["--python", "3.12", "--from", "PicoQuant-LumiPy[mcp]", "picoquant-lumipy-mcp"]
+startup_timeout_sec = 60
+
+[mcp_servers.lumipy.env]
+LUMIPY_MCP_LOG_DIR = 'C:\Users\<user>\Documents\LumiPyMCP'
+```
+
+Check with `codex mcp list`; remove it again with `codex mcp remove lumipy`.
+
+### Alternatively with VS Code (GitHub Copilot)
+
+You need uv ([step 1](#step-1-install-uv)).
+
+1. Press `Ctrl` + `Shift` + `P` and run **MCP: Add Server**.
+2. Choose the type **Command (stdio)** and enter this command:
+   ```text
+   uvx --python 3.12 --from "PicoQuant-LumiPy[mcp]" picoquant-lumipy-mcp
+   ```
+3. Enter `lumipy` as the name and choose whether to add it for your user or only for the workspace.
+4. VS Code opens the configuration file with the new entry. Add the log folder to it:
+   ```json
+   "lumipy": {
+     "type": "stdio",
+     "command": "uvx",
+     "args": ["--python", "3.12", "--from", "PicoQuant-LumiPy[mcp]", "picoquant-lumipy-mcp"],
+     "env": { "LUMIPY_MCP_LOG_DIR": "C:\\Users\\<user>\\Documents\\LumiPyMCP" }
+   }
+   ```
+5. Open the chat, select the agent, and type `Connect to my Luminosa.` Approve the start of the server and the tool calls when VS Code asks.
+
+The name of the top-level key around this entry (`servers` or `mcpServers`) and the location of the file depend on the VS Code version; **MCP: Add Server** creates the right one.
 
 ### Alternatively via browser (also for ChatGPT, Gemini, etc.)
 

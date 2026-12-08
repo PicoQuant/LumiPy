@@ -154,7 +154,13 @@ The command waits for an MCP client on standard input; stop it with `Ctrl+C`. No
 }
 ```
 
-Replace `<user>` with your Windows user name. If the client does not find `uvx`, enter the full path that `where uvx` prints as `command`.
+For [Claude Code](https://claude.com/claude-code), one command does the same:
+
+```powershell
+claude mcp add lumipy -s user -e LUMIPY_MCP_LOG_DIR="$env:USERPROFILE\Documents\LumiPyMCP" -- uvx --python 3.12 --from "PicoQuant-LumiPy[mcp]" picoquant-lumipy-mcp
+```
+
+In the JSON block, replace `<user>` with your Windows user name. If the client does not find `uvx`, enter the full path that `where uvx` prints as `command`.
 
 ### Log files
 

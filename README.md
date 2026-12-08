@@ -34,7 +34,7 @@ All steps are done on the Luminosa PC (Windows):
    Which Luminosa system am I connected to, and which lasers does it have?
    ```
 
-Every step is explained in detail, with troubleshooting, in the [LumiPyMCP README](MCPTool/README.md#quick-start-claude-desktop-on-the-luminosa-pc-recommended). Other AI clients (browser chatbots, LM Studio) are covered there too.
+Every step is explained in detail, with troubleshooting, in the [LumiPyMCP README](MCPTool/README.md#quick-start-claude-desktop-on-the-luminosa-pc-recommended). Other AI clients are covered there too: [Claude Code](MCPTool/README.md#alternatively-with-claude-code) and [Codex](MCPTool/README.md#alternatively-with-codex-openai) (one command each), [VS Code](MCPTool/README.md#alternatively-with-vs-code-github-copilot), browser chatbots and LM Studio.
 
 ## Features
 
