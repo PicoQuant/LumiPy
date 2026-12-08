@@ -27,3 +27,10 @@ picoquant-lumipy-mcp = "lumipy_mcp_server:main"
 
 [tool.setuptools]
 py-modules = ["pqlumi", "pqdc", "pqcam", "pqharp", "pqscan", "pqtool", "lumipy_mcp_server"]
+
+# Files lumipy_mcp_server looks for in <prefix>/share/picoquant-lumipy:
+# LumiPy.md is the context the get_context tool returns; lumipy_rce_server.py
+# is handed out by the get_rce_server_script tool (it runs inside Luminosa and
+# is not an importable module of this package).
+[tool.setuptools.data-files]
+"share/picoquant-lumipy" = ["LumiPy.md", "share/lumipy_rce_server.py"]

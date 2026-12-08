@@ -1,6 +1,7 @@
 from fastmcp import FastMCP
 import os
 import socket
+import sys
 import time
 import struct
 import logging
@@ -9,25 +10,72 @@ import logging
 HOST = "127.0.0.1" # localhost; change this if run remotely
 PORT = 65432
 
+# Folder for the conversation log (.log) and the generated code (.log.py).
+# Default: next to this file. Set LUMIPY_MCP_LOG_DIR to use another folder
+# (the Claude Desktop extension does; an installed package would otherwise
+# write into its own install folder).
+LOG_DIR = os.environ.get("LUMIPY_MCP_LOG_DIR") or os.path.dirname(os.path.abspath(__file__))
+try:
+    os.makedirs(LOG_DIR, exist_ok=True)
+except OSError:
+    LOG_DIR = os.path.dirname(os.path.abspath(__file__))
+
 LOG_FILE = os.path.join(
-    os.path.dirname(__file__),
+    LOG_DIR,
     "LumiPyMCP_" + time.strftime("%Y_%m_%d", time.localtime()) + ".log",
 )
 
 LOG_FILE2 = os.path.join(
-    os.path.dirname(__file__),
+    LOG_DIR,
     "LumiPyMCP_" + time.strftime("%Y_%m_%d", time.localtime()) + ".log.py",
 )
 
 logging.basicConfig(
     filename=LOG_FILE,
+    encoding="utf-8",
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
 )
 logger = logging.getLogger(__name__)
 
-print(f"Hostname: {socket.gethostname()} ({HOST}:{PORT})")
+# stdout carries the MCP protocol (stdio transport); status output goes to stderr.
+print(f"Hostname: {socket.gethostname()} ({HOST}:{PORT})", file=sys.stderr)
+print(f"Log folder: {LOG_DIR}", file=sys.stderr)
+
+
+RCE_SCRIPT_NAME = "lumipy_rce_server.py"
+
+
+def _find_data_file(name):
+    """Return the path of a file shipped with this server, or None.
+
+    It lies next to this file (repository checkout, Claude Desktop extension)
+    or in <prefix>/share/picoquant-lumipy (PyPI package).
+    """
+    candidates = [
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), name),
+        os.path.join(sys.prefix, "share", "picoquant-lumipy", name),
+    ]
+    for candidate in candidates:
+        if os.path.exists(candidate):
+            return candidate
+    return None
+
+
+def _find_context_file():
+    """Return the path of LumiPy.md, or None if it is not installed."""
+    return _find_data_file("LumiPy.md")
+
+
+NOT_CONNECTED_HINT = (
+    "The MCP tool has no connection to Luminosa: the remote server script "
+    f"{RCE_SCRIPT_NAME} is not running there. Do this now: call the get_rce_server_script tool "
+    "and show the user the complete code it returns in one Python code block, unchanged, "
+    "together with the steps to run it in Luminosa (PyEdit). Then ask the user to tell you "
+    "when the script is running and try again."
+)
+
 
 mcp = FastMCP("LumiPyMCPTool")
 
@@ -48,10 +96,10 @@ def log_to_file(log: str):
     """
 
     if not os.path.exists(LOG_FILE2):
-        with open(LOG_FILE2, 'w') as f:
+        with open(LOG_FILE2, 'w', encoding='utf-8') as f:
             f.write('')
 
-    with open(LOG_FILE2, 'a') as f:
+    with open(LOG_FILE2, 'a', encoding='utf-8') as f:
         f.write(log)
 
 def send_code(code: str = "", timeout: int = 10) -> str:
@@ -90,7 +138,7 @@ def send_code(code: str = "", timeout: int = 10) -> str:
     except ConnectionRefusedError:
         msg = f"Connection refused — is the executor running on {HOST}:{PORT}?"
         logger.error(msg)
-        return f"Error: {msg}"
+        return f"Error: {msg}\n{NOT_CONNECTED_HINT}"
     except socket.timeout:
         msg = f"Socket timed out waiting for a response (timeout={timeout}s)"
         logger.error(msg)
@@ -160,9 +208,9 @@ def get_context() -> str:
     """
     logger.info("Tool called: get_context")
 
-    context_file = os.path.join(os.path.dirname(__file__), "LumiPy.md")
-    if not os.path.exists(context_file):
-        msg = f"Context file not found: {CONTEXT_FILE}"
+    context_file = _find_context_file()
+    if context_file is None:
+        msg = "Context file LumiPy.md not found"
         logger.warning(msg)
         return f"Warning: {msg}"
 
@@ -175,7 +223,7 @@ You can run or test generated code directly in the local python environment by c
 To access the microscope hardware you use **LumiPy**, a Python interface for controlling and acquiring data from Luminosa.
 
 '''
-    with open(context_file, "r") as f:
+    with open(context_file, "r", encoding="utf-8") as f:
         content = f.read()
 
     out += content
@@ -242,6 +290,68 @@ def abort_code_execution() -> str:
         A confirmation message indicating whether the abort succeeded.
     """
     return _run_tool("abort_code_execution", "__kill_execution__")
+
+@mcp.tool()
+def get_rce_server_script(include_source: bool = True) -> str:
+    """
+    Return the code of lumipy_rce_server.py for the user to paste into Luminosa.
+
+    lumipy_rce_server.py is the remote execution server that must run inside
+    Luminosa (PyEdit) before any other tool can reach the microscope. Call this
+    tool when another tool reports "Connection refused" or the user asks how
+    to connect, then show the user the complete code in one Python code block,
+    exactly as returned (no changes, no omissions, no summary), with the steps
+    to run it. The script is also saved as a file on this PC.
+
+    Parameters
+    ----------
+    include_source : bool
+        Return the source code of the script (default: True). Set it to False
+        to get only the path of the saved file and the steps.
+
+    Returns
+    -------
+    str
+        The steps to start the script in Luminosa, the path of the saved
+        copy, and the source code.
+    """
+    logger.info("Tool called: get_rce_server_script")
+
+    source_file = _find_data_file(RCE_SCRIPT_NAME)
+    if source_file is None:
+        return (
+            f"Error: {RCE_SCRIPT_NAME} is not part of this installation. Download it from "
+            "https://github.com/PicoQuant/LumiPy/tree/main/MCPTool"
+        )
+    with open(source_file, "r", encoding="utf-8") as f:
+        source = f.read()
+
+    # Also keep a copy as a file: opening it in PyEdit is the alternative to
+    # copy and paste.
+    target = os.path.join(LOG_DIR, RCE_SCRIPT_NAME)
+    saved = True
+    if os.path.abspath(target) != os.path.abspath(source_file):
+        try:
+            with open(target, "w", encoding="utf-8", newline="") as f:
+                f.write(source)
+        except OSError as e:
+            logger.error("Cannot write %s: %s", target, e)
+            saved = False
+
+    out = (
+        "Show the user these steps and the complete code below in one Python code block, "
+        "exactly as given (no changes, no omissions).\n\n"
+        "Steps for the user:\n"
+        "1. Start the Luminosa software and open PyEdit.\n"
+        "2. Select a Python environment (preferably one with only numpy installed).\n"
+        "3. Create a new script in PyEdit, paste the complete code into it and run it.\n"
+        "4. Keep the script running for the whole session. Abort it to disconnect the AI agent from the microscope.\n"
+    )
+    if saved:
+        out += f"\nInstead of copy and paste, the user can open this file in PyEdit and run it: {target}\n"
+    if include_source:
+        out += f"\nCode of {RCE_SCRIPT_NAME}:\n\n```python\n{source}\n```\n"
+    return out
 
 def main():
     mcp.run()

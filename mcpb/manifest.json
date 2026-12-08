@@ -1,10 +1,10 @@
 {
-  "manifest_version": "0.3",
+  "manifest_version": "0.4",
   "name": "lumipymcp",
   "display_name": "LumiPyMCP",
   "version": "__VERSION__",
   "description": "AI-agent access to PicoQuant Luminosa microscope systems via LumiPy Python scripting.",
-  "long_description": "LumiPyMCP lets an AI agent (e.g. Claude Desktop) control and query a PicoQuant Luminosa microscope through the LumiPy Python interface: running measurements, adjusting parameters, and reading back live results. All AI-generated code is logged and saved as an editable Python script for full transparency and reproducibility. Requires a separate PicoQuant Luminosa system running the lumipy_rce_server.py remote execution server. Read the Disclaimer before use: this tool can execute arbitrary AI-generated code against connected microscope hardware.",
+  "long_description": "LumiPyMCP lets an AI agent (e.g. Claude Desktop) control and query a PicoQuant Luminosa microscope through the LumiPy Python interface: running measurements, adjusting parameters, and reading back live results. All AI-generated code is logged and saved as an editable Python script for full transparency and reproducibility. Requires uv (https://docs.astral.sh/uv/) and a PicoQuant Luminosa system running the lumipy_rce_server.py remote execution server. Read the Disclaimer before use: this tool can execute arbitrary AI-generated code against connected microscope hardware.",
   "author": {
     "name": "PicoQuant GmbH",
     "url": "https://www.picoquant.com"
@@ -17,17 +17,66 @@
   "documentation": "https://github.com/PicoQuant/LumiPy/blob/main/MCPTool/README.md",
   "license": "MIT",
   "icon": "icon.png",
-  "keywords": ["microscopy", "luminosa", "picoquant", "lumipy", "fcs", "confocal"],
+  "keywords": [
+    "microscopy",
+    "luminosa",
+    "picoquant",
+    "lumipy",
+    "fcs",
+    "confocal"
+  ],
   "server": {
-    "type": "python",
-    "entry_point": "server/lumipy_mcp_server.py",
+    "type": "node",
+    "entry_point": "server/launcher.cjs",
     "mcp_config": {
-      "command": "uv",
+      "command": "node",
       "args": [
-        "run",
-        "--with", "fastmcp",
-        "https://raw.githubusercontent.com/PicoQuant/LumiPy/__REF__/MCPTool/lumipy_mcp_server.py"
-      ]
+        "${__dirname}/server/launcher.cjs"
+      ],
+      "env": {
+        "LUMIPY_MCP_LOG_DIR": "${user_config.log_dir}"
+      }
+    }
+  },
+  "user_config": {
+    "log_dir": {
+      "type": "directory",
+      "title": "Log folder",
+      "description": "Folder for the conversation log (LumiPyMCP_<date>.log) and the AI-generated code (LumiPyMCP_<date>.log.py).",
+      "required": false,
+      "default": "${HOME}/Documents/LumiPyMCP"
+    }
+  },
+  "tools": [
+    {
+      "name": "get_context",
+      "description": "Return the LumiPy library documentation, the Luminosa system configuration and the Python environment of the microscope PC. Call this before writing any LumiPy code."
+    },
+    {
+      "name": "execute_python_code",
+      "description": "Run Python code in the Luminosa Python environment and return its printed output and errors. timeout is in seconds; when it is exceeded the code keeps running: read its output with get_last_response or stop it with abort_code_execution."
+    },
+    {
+      "name": "get_last_response",
+      "description": "Return the output of the most recent code execution, including the partial output of code that is still running."
+    },
+    {
+      "name": "abort_code_execution",
+      "description": "Abort the code that is currently running in the Luminosa Python environment."
+    },
+    {
+      "name": "get_rce_server_script",
+      "description": "Return the code of lumipy_rce_server.py, the remote execution server that must run inside Luminosa (PyEdit) before the other tools can reach the microscope, with the steps to run it. Call it when a tool reports \"Connection refused\" or the user asks how to connect, and show the user the complete code unchanged so they can paste it into PyEdit. A copy is also saved as a file on this PC."
+    }
+  ],
+  "compatibility": {
+    "claude_desktop": ">=1.0.0",
+    "platforms": [
+      "win32",
+      "darwin"
+    ],
+    "runtimes": {
+      "node": ">=18"
     }
   }
 }

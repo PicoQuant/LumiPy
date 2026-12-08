@@ -34,8 +34,9 @@ jobs:
           fi
           BASE_VERSION="${TAG#v}"
 
-          # A release only ships to real PyPI when its tag commit is on main.
-          # Anything tagged from another branch ships to TestPyPI instead -
+          # A release only ships to PyPI when its tag commit is on main.
+          # Anything tagged from another branch is built (the distributions
+          # are kept as a workflow artifact) but not uploaded anywhere -
           # unlike a GitHub draft release, a PyPI upload can't be un-published,
           # so beta builds must never reach the real index.
           git fetch origin main --depth=1 2>/dev/null || true
@@ -48,12 +49,9 @@ jobs:
           if [[ "$IS_MAIN" == "true" ]]; then
             VERSION="$BASE_VERSION"
           else
-            # PyPI requires PEP 440 versions, not semver - a "-beta.<sha>" suffix
-            # (valid for the .mcpb manifest) isn't a valid PEP 440 grammar
-            # production. Use a ".devN" dev-release segment instead, N being the
-            # run number: PEP 440-valid, unique per run, and excluded from
-            # `pip install` resolution by default (needs --pre), so it can't be
-            # picked up accidentally even once published.
+            # PEP 440 has no "-beta.<sha>" suffix (the .mcpb manifest uses one),
+            # so beta builds get a ".devN" dev-release segment instead, N being
+            # the run number.
             VERSION="${BASE_VERSION}.dev${GITHUB_RUN_NUMBER}"
           fi
 
@@ -70,6 +68,9 @@ jobs:
           cp LICENSE pypi_build/LICENSE
           cp libs/*.py pypi_build/
           cp MCPTool/lumipy_mcp_server.py pypi_build/
+          cp MCPTool/LumiPy.md pypi_build/
+          mkdir -p pypi_build/share
+          cp MCPTool/lumipy_rce_server.py pypi_build/share/
           sed -i "s/__VERSION__/${{ steps.version.outputs.version }}/" pypi_build/pyproject.toml
 
       - name: Install uv
@@ -100,22 +101,3 @@ jobs:
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
-
-  publish-beta:
-    needs: build
-    if: needs.build.outputs.is_tag == 'true' && needs.build.outputs.is_main == 'false'
-    runs-on: ubuntu-latest
-    environment: testpypi
-    permissions:
-      id-token: write
-    steps:
-      - name: Download build artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: pypi-dist-${{ needs.build.outputs.version }}
-          path: dist
-
-      - name: Publish to TestPyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          repository-url: https://test.pypi.org/legacy/
